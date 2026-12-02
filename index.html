@@ -114,7 +114,7 @@ details.h b{font-size:17px}.hm{color:var(--mute);font-size:14px}details.h p{marg
   <details>
     <summary>어떻게 하는 거야?</summary>
     <p>정답은 매 판 무작위로 고른 한국어 명사 하나야. 단어를 입력하면 정답과 의미가 얼마나 가까운지 유사도(최대 100)를 알려줘. 정답과 가장 가까운 1000개 단어 안에 들면 순위도 보여주고, 막대가 길수록 정답에 가까워.</p>
-    <p>유사도는 꼬맨틀과 같은 fastText 한국어 단어 벡터(cc.ko.300)에서 자주 쓰는 한글 단어 5만 개(“바다의”, “먹고” 같은 형태도 포함)로 계산한 코사인 유사도야. 꼬맨틀과 단어 목록이 달라서 순위는 조금 다를 수 있어. 동사·형용사는 “먹다”, “아름답다”, “공부하다”처럼 기본형으로 넣으면 돼. 힌트를 누르면 300위, 100위, 30위, 10위 단어를 하나씩 공개해.</p>
+    <p>유사도는 꼬맨틀과 같은 fastText 한국어 단어 벡터(cc.ko.300)에서 자주 쓰는 한글 단어 5만 개(“바다의”, “먹고” 같은 형태도 포함)로 계산한 코사인 유사도야. 꼬맨틀과 단어 목록이 달라서 순위는 조금 다를 수 있어. 동사·형용사는 “먹다”, “아름답다”, “공부하다”처럼 기본형으로 넣으면 돼. 힌트를 누르면 지금까지 찾은 최고 순위보다 한 단계 더 가까운 단어를 공개해 (500 → 300 → 200 → 100 → 50 → 30 → 20 → 10 → 5 → 3 → 2위). 예를 들어 288위를 이미 찾았으면 300위는 건너뛰고 200위를 알려줘.</p>
     <p>로그인 없이 쓰는 버전이라 게임과 기록은 지금 쓰는 브라우저에만 저장돼. 인터넷 없이도 할 수 있어.</p>
   </details>
   <p class="info" id="stats" style="margin-top:14px"><span id="statsT"></span><br><span id="sync">이 브라우저에만 저장 중</span></p>
@@ -50268,8 +50268,11 @@ $("f").addEventListener("submit",async ev=>{
 
 $("hintB").onclick=()=>{if(!G||G.done)return;
   if(!ready())return;
-  const want=[300,100,30,10].find(n=>!G.guesses.some(g=>g.r===n));
-  if(!want){say("힌트를 다 썼어. 순위표 단어들을 잘 봐!",true);return}
+  /* 지금까지 찾은 최고 순위보다 더 가까운 단계의 힌트만 줌 (288위를 찾았으면 300위는 건너뛰고 200위) */
+  const best=Math.min(1001,...G.guesses.filter(g=>g.r>0).map(g=>g.r));
+  const guessed=new Set(G.guesses.map(g=>g.k||g.w));
+  const want=[500,300,200,100,50,30,20,10,5,3,2].find(n=>n<best&&!guessed.has(TOP[n-1][0]));
+  if(!want){say(`이미 ${best}위까지 찾았어. 더 줄 힌트가 없어!`,true);return}
   const [w,s]=TOP[want-1];G.hints++;addGuess(w,s,want,true);say(`힌트: ${want}위 단어는 "${w}"`)};
 $("giveB").onclick=()=>{if(!G||G.done)return;
   dialog("포기할래?","정답을 공개하면 이번 판은 끝나.",[["정답 보기",()=>{G.done=true;record("give");S.stats.played++;save();render();
